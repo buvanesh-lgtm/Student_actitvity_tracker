@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Student Activity Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f0e8;
+    --surface: #faf7f2;
+    --card: #ffffff;
+    --ink: #1a1612;
+    --ink-muted: #6b6158;
+    --accent: #d4622a;
+    --accent2: #4a7c59;
+    --accent3: #3a5f8a;
+    --yellow: #e8c547;
+    --border: #ddd5c8;
+    --shadow: 0 2px 12px rgba(26,22,18,0.08), 0 1px 3px rgba(26,22,18,0.06);
+    --shadow-lg: 0 8px 32px rgba(26,22,18,0.12), 0 2px 8px rgba(26,22,18,0.08);
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    background-image: 
+      radial-gradient(circle at 10% 20%, rgba(212,98,42,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 90% 80%, rgba(74,124,89,0.06) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%231a1612' fill-opacity='0.025'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    background: var(--ink);
+    color: var(--bg);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px rgba(26,22,18,0.3);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo-text { font-size: 1rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+  .logo-sub { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: rgba(245,240,232,0.5); letter-spacing: 0.12em; }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  #live-date { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: rgba(245,240,232,0.55); letter-spacing: 0.08em; }
+
+  /* ─── MAIN LAYOUT ─── */
+  main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* ─── STATS ROW ─── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+    animation: slideDown 0.5s ease both;
+  }
+  @keyframes slideDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:none; } }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.25rem 1rem;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent-c, var(--accent));
+  }
+  .stat-card:nth-child(1) { --accent-c: var(--accent); }
+  .stat-card:nth-child(2) { --accent-c: var(--accent2); }
+  .stat-card:nth-child(3) { --accent-c: var(--accent3); }
+  .stat-card:nth-child(4) { --accent-c: var(--yellow); }
+  .stat-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 0.4rem; }
+  .stat-value { font-family: 'DM Serif Display', serif; font-size: 2.4rem; color: var(--ink); line-height: 1; }
+  .stat-sub { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--ink-muted); margin-top: 0.35rem; }
+
+  /* ─── GRID ─── */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+    animation: fadeUp 0.5s 0.1s ease both;
+  }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+
+  /* ─── PANEL ─── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+  }
+  .panel-title { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
+  .panel-body { padding: 1.25rem; }
+
+  /* ─── ADD ACTIVITY FORM ─── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+  .form-group.full { grid-column: 1/-1; }
+  label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
+  input, select, textarea {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+    color: var(--ink);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(212,98,42,0.1);
+  }
+  textarea { resize: vertical; min-height: 68px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.65rem 1.25rem;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(212,98,42,0.3);
+  }
+  .btn-primary:hover { background: #b85220; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(212,98,42,0.35); }
+  .btn-primary:active { transform: none; }
+  .btn-ghost { background: transparent; color: var(--ink-muted); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg); color: var(--ink); }
+
+  .form-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }
+
+  /* ─── ACTIVITY LIST ─── */
+  .activity-list { display: flex; flex-direction: column; gap: 0.6rem; max-height: 420px; overflow-y: auto; padding-right: 4px; }
+  .activity-list::-webkit-scrollbar { width: 4px; }
+  .activity-list::-webkit-scrollbar-track { background: transparent; }
+  .activity-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .activity-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+    animation: itemIn 0.3s ease both;
+    cursor: default;
+  }
+  @keyframes itemIn { from { opacity:0; transform:translateX(-12px); } to { opacity:1; transform:none; } }
+  .activity-item:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+
+  .activity-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .activity-info { flex: 1; min-width: 0; }
+  .activity-name { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .activity-meta { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--ink-muted); margin-top: 2px; }
+  .activity-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .activity-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .icon-btn {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    transition: all 0.15s;
+    color: var(--ink-muted);
+  }
+  .icon-btn:hover.del { background: #fee2e2; border-color: #fca5a5; color: #dc2626; }
+  .icon-btn:hover.done { background: #dcfce7; border-color: #86efac; color: #16a34a; }
+
+  .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--ink-muted); }
+  .empty-state .big { font-family: 'DM Serif Display', serif; font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.3; }
+  .empty-state p { font-size: 0.8rem; }
+
+  /* ─── PROGRESS / CHART ─── */
+  .progress-list { display: flex; flex-direction: column; gap: 0.85rem; }
+  .progress-item { }
+  .progress-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem; }
+  .progress-name { font-size: 0.8rem; font-weight: 600; }
+  .progress-count { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--ink-muted); }
+  .progress-bar-bg { background: var(--bg); border-radius: 99px; height: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    min-width: 4px;
+  }
+
+  /* ─── CALENDAR / LOG SECTION ─── */
+  .log-section { animation: fadeUp 0.5s 0.2s ease both; }
+  .log-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .log-table th {
+    font-size: 0.6rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-muted); padding: 0.5rem 0.75rem; text-align: left;
+    border-bottom: 1px solid var(--border); background: var(--surface);
+  }
+  .log-table td { padding: 0.75rem; border-bottom: 1px solid rgba(221,213,200,0.5); vertical-align: middle; }
+  .log-table tr:last-child td { border-bottom: none; }
+  .log-table tr { transition: background 0.15s; }
+  .log-table tr:hover td { background: var(--surface); }
+
+  .status-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: 'DM Mono', monospace; font-size: 0.62rem; font-weight: 500;
+    padding: 2px 8px; border-radius: 99px;
+  }
+
+  /* ─── FILTER BAR ─── */
+  .filter-bar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .filter-chip {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 4px 12px; border-radius: 99px; border: 1.5px solid var(--border);
+    background: transparent; cursor: pointer; transition: all 0.15s; color: var(--ink-muted);
+  }
+  .filter-chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .filter-chip:hover:not(.active) { background: var(--bg); color: var(--ink); }
+
+  /* ─── CATEGORY COLORS ─── */
+  .cat-academic   { background: rgba(58,95,138,0.15); color: var(--accent3); }
+  .cat-sports     { background: rgba(74,124,89,0.15); color: var(--accent2); }
+  .cat-arts       { background: rgba(212,98,42,0.15); color: var(--accent); }
+  .cat-social     { background: rgba(232,197,71,0.2); color: #8a6f00; }
+  .cat-wellness   { background: rgba(74,124,89,0.12); color: #3a7a5a; }
+  .cat-other      { background: rgba(107,97,88,0.12); color: var(--ink-muted); }
+
+  .dot-academic { background: var(--accent3); }
+  .dot-sports   { background: var(--accent2); }
+  .dot-arts     { background: var(--accent); }
+  .dot-social   { background: var(--yellow); }
+  .dot-wellness { background: #3a7a5a; }
+  .dot-other    { background: var(--ink-muted); }
+
+  .fill-academic { background: var(--accent3); }
+  .fill-sports   { background: var(--accent2); }
+  .fill-arts     { background: var(--accent); }
+  .fill-social   { background: var(--yellow); }
+  .fill-wellness { background: #3a7a5a; }
+  .fill-other    { background: var(--ink-muted); }
+
+  .done-activity { opacity: 0.5; }
+  .done-activity .activity-name { text-decoration: line-through; }
+
+  /* ─── NOTIFICATION TOAST ─── */
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--ink); color: var(--bg);
+    font-size: 0.8rem; font-weight: 600;
+    padding: 0.75rem 1.25rem; border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 999; pointer-events: none;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(26,22,18,0.5); backdrop-filter: blur(4px);
+    z-index: 200; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card); border-radius: 16px; padding: 2rem;
+    width: 92%; max-width: 440px; box-shadow: var(--shadow-lg);
+    animation: modalIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  @keyframes modalIn { from { opacity:0; transform:scale(0.9) translateY(20px); } to { opacity:1; transform:none; } }
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 1.5rem; margin-bottom: 0.25rem; }
+  .modal-sub { font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 1.5rem; }
+
+  @media (max-width: 768px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.full { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📚</div>
+    <div>
+      <div class="logo-text">Activity Tracker</div>
+      <div class="logo-sub">Student Dashboard</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="live-date"></span>
+    <button class="btn btn-primary" onclick="openModal()">＋ Add Activity</button>
+  </div>
+</header>
+
+<main>
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Activities</div>
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-sub">All time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Completed</div>
+      <div class="stat-value" id="stat-done">0</div>
+      <div class="stat-sub">Finished tasks</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pending</div>
+      <div class="stat-value" id="stat-pending">0</div>
+      <div class="stat-sub">In progress</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Completion</div>
+      <div class="stat-value" id="stat-rate">0%</div>
+      <div class="stat-sub">Success rate</div>
+    </div>
+  </div>
+
+  <!-- Middle Grid -->
+  <div class="grid-2">
+    <!-- Activity List -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Activities</span>
+        <div style="display:flex;gap:6px;">
+          <input type="search" placeholder="Search…" id="search-input" style="width:140px;font-size:0.75rem;padding:0.4rem 0.65rem;" oninput="renderList()"/>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="filter-bar" id="filter-bar">
+          <button class="filter-chip active" data-cat="all" onclick="setFilter('all', this)">All</button>
+          <button class="filter-chip" data-cat="academic" onclick="setFilter('academic', this)">Academic</button>
+          <button class="filter-chip" data-cat="sports" onclick="setFilter('sports', this)">Sports</button>
+          <button class="filter-chip" data-cat="arts" onclick="setFilter('arts', this)">Arts</button>
+          <button class="filter-chip" data-cat="social" onclick="setFilter('social', this)">Social</button>
+          <button class="filter-chip" data-cat="wellness" onclick="setFilter('wellness', this)">Wellness</button>
+        </div>
+        <div class="activity-list" id="activity-list"></div>
+      </div>
+    </div>
+
+    <!-- Category Breakdown -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Category Breakdown</span>
+      </div>
+      <div class="panel-body">
+        <div class="progress-list" id="progress-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Log -->
+  <div class="panel log-section">
+    <div class="panel-header">
+      <span class="panel-title">Full Activity Log</span>
+      <span id="log-count" style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--ink-muted);"></span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Activity</th>
+            <th>Category</th>
+            <th>Date</th>
+            <th>Duration</th>
+            <th>Status</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="log-body"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- Add Activity Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title">New Activity</div>
+    <div class="modal-sub">Log what you've been up to 📝</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Activity Name *</label>
+        <input type="text" id="f-name" placeholder="e.g. Math Study Session"/>
+      </div>
+      <div class="form-group">
+        <label>Category *</label>
+        <select id="f-cat">
+          <option value="">Select…</option>
+          <option value="academic">Academic</option>
+          <option value="sports">Sports</option>
+          <option value="arts">Arts</option>
+          <option value="social">Social</option>
+          <option value="wellness">Wellness</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Date *</label>
+        <input type="date" id="f-date"/>
+      </div>
+      <div class="form-group">
+        <label>Duration (min)</label>
+        <input type="number" id="f-duration" placeholder="60" min="1"/>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="f-status">
+          <option value="pending">Pending</option>
+          <option value="done">Completed</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Notes</label>
+        <textarea id="f-notes" placeholder="Any details…"></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addActivity()">Save Activity</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ─── DATA ───
+  let activities = JSON.parse(localStorage.getItem('sat_activities') || '[]');
+  let filterCat = 'all';
+
+  const CATS = ['academic','sports','arts','social','wellness','other'];
+  const CAT_LABELS = { academic:'Academic', sports:'Sports', arts:'Arts', social:'Social', wellness:'Wellness', other:'Other' };
+
+  function save() { localStorage.setItem('sat_activities', JSON.stringify(activities)); }
+
+  // ─── SEED DATA ───
+  if (!activities.length) {
+    const seed = [
+      { id: 1, name: 'Calculus Problem Set', cat: 'academic', date: '2026-03-05', duration: 90, status: 'done', notes: 'Completed chapters 5–7' },
+      { id: 2, name: 'Basketball Practice', cat: 'sports', date: '2026-03-06', duration: 120, status: 'done', notes: 'Dribbling drills' },
+      { id: 3, name: 'Watercolor Painting', cat: 'arts', date: '2026-03-07', duration: 60, status: 'pending', notes: 'Working on landscape' },
+      { id: 4, name: 'Study Group – History', cat: 'academic', date: '2026-03-08', duration: 75, status: 'done', notes: 'WWI topic review' },
+      { id: 5, name: 'Morning Run', cat: 'wellness', date: '2026-03-09', duration: 30, status: 'pending', notes: '5k route' },
+      { id: 6, name: 'Club Meeting', cat: 'social', date: '2026-03-09', duration: 45, status: 'pending', notes: 'Debate club' },
+    ];
+    activities = seed;
+    save();
+  }
+
+  // ─── DATE ───
+  function updateDate() {
+    const now = new Date();
+    document.getElementById('live-date').textContent =
+      now.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
+  }
+  updateDate();
+  setInterval(updateDate, 60000);
+
+  // ─── MODAL ───
+  function openModal() {
+    document.getElementById('modal-overlay').classList.add('open');
+    document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('f-name').focus();
+  }
+  function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); clearForm(); }
+  function closeModalOutside(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+  function clearForm() {
+    ['f-name','f-cat','f-duration','f-notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-status').value = 'pending';
+    document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  }
+
+  // ─── ADD ───
+  function addActivity() {
+    const name = document.getElementById('f-name').value.trim();
+    const cat  = document.getElementById('f-cat').value;
+    const date = document.getElementById('f-date').value;
+    if (!name || !cat || !date) { showToast('⚠️ Please fill required fields'); return; }
+    const act = {
+      id: Date.now(),
+      name, cat, date,
+      duration: parseInt(document.getElementById('f-duration').value) || null,
+      status: document.getElementById('f-status').value,
+      notes: document.getElementById('f-notes').value.trim(),
+    };
+    activities.unshift(act);
+    save();
+    render();
+    closeModal();
+    showToast('✓ Activity added!');
+  }
+
+  // ─── DELETE ───
+  function deleteActivity(id) {
+    activities = activities.filter(a => a.id !== id);
+    save(); render(); showToast('🗑 Activity removed');
+  }
+
+  // ─── TOGGLE DONE ───
+  function toggleDone(id) {
+    const a = activities.find(a => a.id === id);
+    if (a) { a.status = a.status === 'done' ? 'pending' : 'done'; save(); render(); }
+  }
+
+  // ─── FILTER ───
+  function setFilter(cat, el) {
+    filterCat = cat;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderList();
+  }
+
+  // ─── STATS ───
+  function renderStats() {
+    const total = activities.length;
+    const done  = activities.filter(a => a.status === 'done').length;
+    const pend  = total - done;
+    const rate  = total ? Math.round(done / total * 100) : 0;
+    document.getElementById('stat-total').textContent   = total;
+    document.getElementById('stat-done').textContent    = done;
+    document.getElementById('stat-pending').textContent = pend;
+    document.getElementById('stat-rate').textContent    = rate + '%';
+  }
+
+  // ─── LIST ───
+  function renderList() {
+    const search = document.getElementById('search-input').value.toLowerCase();
+    let list = activities.filter(a => {
+      const catOk = filterCat === 'all' || a.cat === filterCat;
+      const searchOk = !search || a.name.toLowerCase().includes(search) || (a.notes && a.notes.toLowerCase().includes(search));
+      return catOk && searchOk;
+    });
+
+    const el = document.getElementById('activity-list');
+    if (!list.length) {
+      el.innerHTML = `<div class="empty-state"><div class="big">✦</div><p>No activities found.<br>Add one to get started!</p></div>`;
+      return;
+    }
+    el.innerHTML = list.map(a => `
+      <div class="activity-item ${a.status === 'done' ? 'done-activity' : ''}">
+        <div class="activity-dot dot-${a.cat}"></div>
+        <div class="activity-info">
+          <div class="activity-name">${escHtml(a.name)}</div>
+          <div class="activity-meta">${formatDate(a.date)}${a.duration ? ' · ' + a.duration + ' min' : ''}</div>
+        </div>
+        <span class="activity-badge cat-${a.cat}">${CAT_LABELS[a.cat] || a.cat}</span>
+        <div class="activity-actions">
+          <button class="icon-btn done" title="${a.status === 'done' ? 'Mark pending' : 'Mark done'}" onclick="toggleDone(${a.id})">${a.status === 'done' ? '↩' : '✓'}</button>
+          <button class="icon-btn del" title="Delete" onclick="deleteActivity(${a.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ─── PROGRESS ───
+  function renderProgress() {
+    const el = document.getElementById('progress-list');
+    const counts = {};
+    CATS.forEach(c => counts[c] = 0);
+    activities.forEach(a => { if (counts[a.cat] !== undefined) counts[a.cat]++; });
+    const max = Math.max(...Object.values(counts), 1);
+
+    el.innerHTML = CATS.map(c => `
+      <div class="progress-item">
+        <div class="progress-label">
+          <span class="progress-name">${CAT_LABELS[c]}</span>
+          <span class="progress-count">${counts[c]} activit${counts[c] === 1 ? 'y' : 'ies'}</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill fill-${c}" style="width:${counts[c] / max * 100}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ─── LOG TABLE ───
+  function renderLog() {
+    const tbody = document.getElementById('log-body');
+    const sorted = [...activities].sort((a,b) => new Date(b.date) - new Date(a.date));
+    document.getElementById('log-count').textContent = sorted.length + ' entries';
+    if (!sorted.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:2rem;font-size:0.82rem;">No activities logged yet.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = sorted.map(a => `
+      <tr>
+        <td style="font-weight:600;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(a.name)}</td>
+        <td><span class="activity-badge cat-${a.cat}">${CAT_LABELS[a.cat] || a.cat}</span></td>
+        <td style="font-family:'DM Mono',monospace;font-size:0.75rem;white-space:nowrap;">${formatDate(a.date)}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:0.75rem;">${a.duration ? a.duration + ' min' : '—'}</td>
+        <td>
+          <span class="status-chip" style="${a.status === 'done'
+            ? 'background:rgba(74,124,89,0.12);color:#4a7c59;'
+            : 'background:rgba(232,197,71,0.2);color:#8a6f00;'}">
+            ${a.status === 'done' ? '✓ Done' : '⏳ Pending'}
+          </span>
+        </td>
+        <td style="color:var(--ink-muted);font-size:0.78rem;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(a.notes || '—')}</td>
+      </tr>
+    `).join('');
+  }
+
+  // ─── HELPERS ───
+  function formatDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+  }
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ─── TOAST ───
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ─── RENDER ALL ───
+  function render() { renderStats(); renderList(); renderProgress(); renderLog(); }
+  render();
+</script>
+</body>
+</html>
